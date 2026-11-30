@@ -52,8 +52,16 @@ try {
 // The grader collects /output as another user than the one this program runs as, so
 // leave every file readable and every folder traversable by everyone: files 0644,
 // folders 0755, applied after the copy and after the dossier is written.
+// Never chmod the output root itself: in the grader it belongs to another user,
+// so chmodSync(out) throws EPERM and the program exits 1. Only chmod the entries
+// inside it.
 if (process.exitCode !== 1) {
-  const stack = [out];
+  const stack: string[] = [];
+  for (const entry of readdirSync(out)) {
+    const path = join(out, entry);
+    if (statSync(path).isDirectory()) stack.push(path);
+    else chmodSync(path, 0o644);
+  }
   while (stack.length > 0) {
     const dir = stack.pop()!;
     chmodSync(dir, 0o755);
